@@ -1,15 +1,17 @@
-'use client'
-import { useHeaderTheme } from '@/providers/HeaderTheme'
-import React, { useEffect } from 'react'
+'use client';
 
-const PageClient: React.FC = () => {
-  /* Force the header to be dark mode while we have an image behind it */
-  const { setHeaderTheme } = useHeaderTheme()
+import { useEffect, Fragment } from 'react';
 
-  useEffect(() => {
-    setHeaderTheme('light')
-  }, [setHeaderTheme])
-  return <React.Fragment />
-}
+import { useHeaderTheme } from '@/providers/HeaderTheme';
 
-export default PageClient
+const PageClient = () => {
+	/* Force the header to be dark mode while we have an image behind it */
+	const { setHeaderTheme } = useHeaderTheme();
+
+	useEffect(() => {
+		setHeaderTheme('light');
+	}, [setHeaderTheme]);
+	return <Fragment />;
+};
+
+export default PageClient;
