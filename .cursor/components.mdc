@@ -1,0 +1,387 @@
+---
+globs:
+  [
+    '**/components/**/*.tsx',
+    '**/components/**/*.ts',
+    '**/blocks/**/*.tsx',
+    '**/blocks/**/*.ts',
+    '**/Footer/**/*.tsx',
+    '**/Header/**/*.tsx',
+    '**/heros/**/*.tsx',
+    '**/providers/**/*.tsx',
+    '**/utilities/**/*.ts',
+    '**/collections/**/*.ts',
+    '**/fields/**/*.ts',
+    '**/hooks/**/*.ts',
+    '**/search/**/*.tsx',
+    '**/search/**/*.ts',
+  ]
+exclude: ['**/__tests__/**', '**/*.test.*', '**/*.spec.*', '**/node_modules/**']
+---
+
+# Patriot Technology Esquire Component Development Standards
+
+## File Organization
+
+```
+src/
+├── components/           # React components
+│   ├── ui/              # UI components by function
+│   │   ├── button.tsx   # Button component
+│   │   ├── card.tsx     # Card component
+│   │   ├── checkbox.tsx # Checkbox component
+│   │   ├── input.tsx    # Input component
+│   │   ├── label.tsx    # Label component
+│   │   ├── select.tsx   # Select component
+│   │   └── textarea.tsx # Textarea component
+│   ├── AdminBar/        # Admin bar component
+│   ├── BeforeDashboard/ # Before dashboard components
+│   ├── BeforeLogin/     # Before login components
+│   ├── Card/            # Card component
+│   ├── Link/            # Link component
+│   ├── LivePreviewListener/ # Live preview listener
+│   ├── Logo/            # Logo component
+│   ├── Media/           # Media components
+│   ├── PayloadRedirects/ # Payload redirects
+│   └── RichText/        # Rich text component
+├── blocks/              # Payload CMS blocks
+│   ├── Banner/          # Banner block
+│   ├── CallToAction/    # Call to action block
+│   ├── Code/            # Code block
+│   ├── Content/         # Content block
+│   ├── Form/            # Form block
+│   └── MediaBlock/      # Media block
+├── collections/         # Payload CMS collections
+│   ├── Media.ts         # Media collection
+│   ├── Pages/           # Pages collection
+│   └── Users/           # Users collection
+├── Footer/              # Footer component
+├── Header/              # Header component
+├── heros/               # Hero components
+├── providers/           # React providers
+├── utilities/           # Utility functions
+└── app/                 # Next.js app directory
+```
+
+## Component Structure Guidelines
+
+### Avoid Superfluous Wrappers
+
+- **Remove unnecessary wrapper divs**: Don't create wrapper divs that add DOM complexity without benefit
+- **Simplify component structure**: Remove redundant nesting when possible
+- **Keep meaningful wrappers**: Retain wrappers that serve styling, semantic, or organizational purposes
+
+### Spacing Guidelines
+
+- **Avoid `space-*` utilities**: Don't use `space-x-*` or `space-y-*` utilities - they rely on margin-based spacing
+- **Use flex/gap spacing**: Use `flex flex-col gap-*` for vertical spacing and `flex items-center gap-*` for horizontal spacing
+- **Maintain visual consistency**: All spacing changes should preserve the original visual appearance
+
+#### Spacing Examples
+
+```tsx
+// ❌ Avoid - margin-based spacing
+<div className='space-y-4'>
+  <Component />
+</div>
+
+// ✅ Good - flexbox-based spacing
+<div className='flex flex-col gap-4'>
+  <Component />
+</div>
+```
+
+```tsx
+// ❌ Avoid - redundant wrapper
+<div className='Container'>
+  <div className='flex flex-col gap-4'>
+    <Component />
+  </div>
+</div>
+
+// ✅ Good - simplified structure
+<div className='Container flex flex-col gap-4'>
+  <Component />
+</div>
+```
+
+## Utility Components
+
+Always use the project's utility components instead of creating custom HTML elements when possible:
+
+### Core UI Components
+
+- **Button** (`@/components/ui/button`) - Use for all button interactions
+
+  - Supports variants and proper accessibility attributes
+  - Includes keyboard navigation support
+
+- **Card** (`@/components/ui/card`) - Use for card layouts
+
+  - Provides consistent card styling and structure
+
+- **Form Components** - Use for all form interactions
+  - **Input** (`@/components/ui/input`) - Text input component
+  - **Label** (`@/components/ui/label`) - Form label component
+  - **Select** (`@/components/ui/select`) - Select dropdown component
+  - **Textarea** (`@/components/ui/textarea`) - Textarea component
+  - **Checkbox** (`@/components/ui/checkbox`) - Checkbox component
+
+#### Example Usage
+
+```tsx
+// ✅ Use utility components
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+<Card>
+  <Label htmlFor="email">Email</Label>
+  <Input id="email" type="email" />
+  <Button type="submit">Submit</Button>
+</Card>
+
+// ❌ Don't create custom elements when utilities exist
+<div className="custom-card-classes">
+  <input className="custom-input-classes" />
+</div>
+```
+
+### Specialized Components
+
+- **AdminBar** (`@/components/AdminBar`) - Use for admin interface elements
+- **Card** (`@/components/Card`) - Use for content cards
+- **Link** (`@/components/Link`) - Use for navigation links
+- **Logo** (`@/components/Logo`) - Use for branding elements
+- **Media** (`@/components/Media`) - Use for media display (images, videos)
+- **RichText** (`@/components/RichText`) - Use for rich text content
+
+### Layout Components
+
+- **BeforeDashboard** (`@/components/BeforeDashboard`) - Use for dashboard pre-content
+- **BeforeLogin** (`@/components/BeforeLogin`) - Use for login pre-content
+- **LivePreviewListener** (`@/components/LivePreviewListener`) - Use for live preview functionality
+- **PayloadRedirects** (`@/components/PayloadRedirects`) - Use for Payload CMS redirects
+
+## Component Guidelines
+
+### Single-Purpose Components
+
+- **One component per file**: Each file contains exactly one React component
+- **Bite-sized components**: Components should be focused and single-purpose (one thing == one component == one file)
+- **Descriptive naming**: Use PascalCase with descriptive names indicating visual purpose
+- **Component suffixes**: Use appropriate suffixes (e.g., `Container`, `Panel`, `Button`, `Display`)
+
+### Component Structure
+
+```tsx
+// Pattern 1: Function component with named export (most common)
+'use client';
+
+import { cn } from '@/utilities/ui';
+
+import type { ReactNode } from 'react';
+
+type ComponentProps = {
+	title: string;
+	variant?: 'primary' | 'secondary';
+	children?: ReactNode;
+};
+
+export function ComponentName({ title, variant = 'primary', children }: ComponentProps) {
+	return (
+		<div
+			className={cn('ComponentName base-classes', variant === 'secondary' && 'secondary-classes')}
+		>
+			{children}
+		</div>
+	);
+}
+
+// Pattern 2: forwardRef component with named export (for DOM refs)
+import { forwardRef } from 'react';
+
+export const ComponentName = forwardRef<HTMLDivElement, ComponentProps>(
+	({ title, variant = 'primary', children }, ref) => {
+		return (
+			<div
+				ref={ref}
+				className={cn('ComponentName base-classes', variant === 'secondary' && 'secondary-classes')}
+			>
+				{children}
+			</div>
+		);
+	}
+);
+```
+
+### Component Guidelines
+
+- **TypeScript types**: Prefer `type` over `interface` for component props and data structures
+- **Named exports**: Export components as named exports using `export function` or `export const`
+- **Index files**: Create `index.ts` files for directory exports to enable clean imports
+- **Memoization**: Use `React.memo` for performance-critical components (when implemented)
+- **Props interface**: Define clear, typed props with descriptive names
+- **forwardRef usage**: Use `forwardRef` for components that need to expose DOM refs (e.g., Button, Input)
+
+### Export Pattern with Index Files
+
+The project uses a consistent index.ts export pattern for clean imports:
+
+```tsx
+// Component file: src/components/ui/button.tsx
+export interface ButtonProps
+	extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+		VariantProps<typeof buttonVariants> {
+	asChild?: boolean;
+}
+
+export const Button = ({ asChild = false, className, size, variant, ...props }: ButtonProps) => {
+	const Comp = asChild ? Slot : 'button';
+	return <Comp className={cn(buttonVariants({ className, size, variant }))} {...props} />;
+};
+
+// Usage: Clean imports from component files
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+```
+
+## Component Patterns
+
+### Layout Components
+
+- **AdminBar** (`@/components/AdminBar`) - Admin interface bar
+- **BeforeDashboard** (`@/components/BeforeDashboard`) - Dashboard pre-content
+- **BeforeLogin** (`@/components/BeforeLogin`) - Login pre-content
+- **LivePreviewListener** (`@/components/LivePreviewListener`) - Live preview functionality
+
+### Content Components
+
+- **Card** (`@/components/Card`) - Content card wrapper
+- **Link** (`@/components/Link`) - Navigation link component
+- **Logo** (`@/components/Logo`) - Brand logo component
+- **Media** (`@/components/Media`) - Media display component
+- **RichText** (`@/components/RichText`) - Rich text content component
+
+### Form Components
+
+- **Input** (`@/components/ui/input`) - Text input component
+- **Label** (`@/components/ui/label`) - Form label component
+- **Select** (`@/components/ui/select`) - Select dropdown component
+- **Textarea** (`@/components/ui/textarea`) - Textarea component
+- **Checkbox** (`@/components/ui/checkbox`) - Checkbox component
+
+### Media Components
+
+- **ImageMedia** (`@/components/Media/ImageMedia`) - Image display component
+- **VideoMedia** (`@/components/Media/VideoMedia`) - Video display component
+
+### Payload CMS Blocks
+
+- **Banner** (`@/blocks/Banner`) - Banner block component
+- **CallToAction** (`@/blocks/CallToAction`) - Call to action block
+- **Code** (`@/blocks/Code`) - Code block with syntax highlighting
+- **Content** (`@/blocks/Content`) - Content block
+- **Form** (`@/blocks/Form`) - Form block with field components
+- **MediaBlock** (`@/blocks/MediaBlock`) - Media block component
+
+### Layout Components (Outside components/)
+
+- **Footer** (`@/Footer`) - Site footer component
+- **Header** (`@/Header`) - Site header component
+- **Hero Components** (`@/heros`) - Hero section components
+  - **HighImpact** (`@/heros/HighImpact`) - High impact hero
+  - **MediumImpact** (`@/heros/MediumImpact`) - Medium impact hero
+  - **LowImpact** (`@/heros/LowImpact`) - Low impact hero
+
+### Payload CMS Collections
+
+- **Media** (`@/collections/Media`) - Media collection configuration
+- **Pages** (`@/collections/Pages`) - Pages collection configuration
+- **Users** (`@/collections/Users`) - Users collection configuration
+
+### Utility Functions
+
+- **UI Utilities** (`@/utilities/ui`) - UI utility functions (cn, etc.)
+- **URL Utilities** (`@/utilities/getURL`) - URL generation utilities
+- **Media Utilities** (`@/utilities/getMediaUrl`) - Media URL utilities
+- **Clickable Card** (`@/utilities/useClickableCard`) - Clickable card hook
+
+## Component Best Practices
+
+### Performance
+
+- **React.memo**: Use for components with stable props
+- **useMemo**: Use for expensive computations
+- **useCallback**: Use for event handlers passed as props
+- **Tree shaking**: Import only necessary components
+
+### Accessibility
+
+- **ARIA labels**: Include appropriate ARIA labels and roles
+- **Keyboard navigation**: Support keyboard navigation
+- **Focus management**: Implement proper focus management
+- **Screen reader compatibility**: Ensure screen reader compatibility
+- **Color contrast**: Maintain proper color contrast ratios
+- **Semantic HTML**: Use semantic HTML structure
+
+### Error Handling
+
+- **Error boundaries**: Implement error boundaries for graceful error handling
+- **Error message association**: Associate error messages with form fields
+- **Loading state announcements**: Announce loading states to screen readers
+- **Defensive programming**: Include validation and fallbacks for data integrity
+
+### Payload CMS Integration
+
+- **Admin components**: Use Payload-specific admin components when available
+- **Live preview**: Implement live preview functionality for content editing
+- **Media handling**: Use Payload's media components for consistent media display
+- **Rich text**: Use Payload's rich text components for content editing
+
+## Payload CMS-Specific Patterns
+
+### Content Management Components
+
+- **AdminBar**: Admin interface navigation
+- **BeforeDashboard**: Dashboard customization
+- **BeforeLogin**: Login page customization
+- **LivePreviewListener**: Live preview functionality
+- **PayloadRedirects**: CMS redirect handling
+
+### Media Components
+
+- **ImageMedia**: Payload image display with proper sizing and optimization
+- **VideoMedia**: Payload video display with proper controls
+- **Media**: Generic media component with type detection
+
+### Content Components
+
+- **RichText**: Payload rich text content with proper rendering
+- **Card**: Content card with Payload data integration
+- **Link**: Navigation with Payload link handling
+
+## Component Testing
+
+### Unit Testing
+
+- **Component rendering**: Test component rendering with different props
+- **User interactions**: Test user interactions and callbacks
+- **Accessibility features**: Test accessibility features
+- **Payload integration**: Test Payload CMS integration
+
+### Integration Testing
+
+- **Form integration**: Test component integration with forms
+- **Media handling**: Test media component functionality
+- **Admin interface**: Test admin component behavior
+- **Live preview**: Test live preview functionality
+
+### Testing Commands
+
+- Use `pnpm build` to compile the project (never use `pnpm dev`)
+- Use appropriate testing commands for component validation
+- Test Payload CMS integration thoroughly
