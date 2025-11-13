@@ -1,163 +1,186 @@
-'use client'
-import type { FormFieldBlock, Form as FormType } from '@payloadcms/plugin-form-builder/types'
+'use client';
 
-import { useRouter } from 'next/navigation'
-import React, { useCallback, useState } from 'react'
-import { useForm, FormProvider } from 'react-hook-form'
-import RichText from '@/components/RichText'
-import { Button } from '@/components/ui/button'
-import type { DefaultTypedEditorState } from '@payloadcms/richtext-lexical'
+import { useCallback, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
-import { fields } from './fields'
-import { getClientSideURL } from '@/utilities/getURL'
+import { getClientSideURL } from '@/utilities/getURL';
+
+import { Button } from '@/components/ui/button';
+import { fields } from './fields';
+import { FormProvider, useForm } from 'react-hook-form';
+import RichText from '@/components/RichText';
+
+import type { DefaultTypedEditorState } from '@payloadcms/richtext-lexical';
+import type { FieldValues } from 'react-hook-form';
+import type { Form as FormType } from '@payloadcms/plugin-form-builder/types';
 
 export type FormBlockType = {
-  blockName?: string
-  blockType?: 'formBlock'
-  enableIntro: boolean
-  form: FormType
-  introContent?: DefaultTypedEditorState
-}
+	blockName?: string;
+	blockType?: 'formBlock';
+	enableIntro: boolean;
+	form: FormType;
+	introContent?: DefaultTypedEditorState;
+};
 
-export const FormBlock: React.FC<
-  {
-    id?: string
-  } & FormBlockType
-> = (props) => {
-  const {
-    enableIntro,
-    form: formFromProps,
-    form: { id: formID, confirmationMessage, confirmationType, redirect, submitButtonLabel } = {},
-    introContent,
-  } = props
+export const FormBlock = (
+	props: {
+		id?: string;
+	} & FormBlockType
+) => {
+	const {
+		enableIntro,
+		form: formFromProps,
+		form: { id: formID, confirmationMessage, confirmationType, redirect, submitButtonLabel } = {},
+		introContent,
+	} = props;
 
-  const formMethods = useForm({
-    defaultValues: formFromProps.fields,
-  })
-  const {
-    control,
-    formState: { errors },
-    handleSubmit,
-    register,
-  } = formMethods
+	const defaultValues =
+		formFromProps.fields?.reduce(
+			(acc, field) => {
+				if ('name' in field && field.name) {
+					acc[field.name] = 'defaultValue' in field ? field.defaultValue : '';
+				}
+				return acc;
+			},
+			{} as Record<string, unknown>
+		) || {};
 
-  const [isLoading, setIsLoading] = useState(false)
-  const [hasSubmitted, setHasSubmitted] = useState<boolean>()
-  const [error, setError] = useState<{ message: string; status?: string } | undefined>()
-  const router = useRouter()
+	const formMethods = useForm<FieldValues>({
+		defaultValues,
+	});
+	const {
+		control,
+		formState: { errors },
+		handleSubmit,
+		register,
+	} = formMethods;
 
-  const onSubmit = useCallback(
-    (data: FormFieldBlock[]) => {
-      let loadingTimerID: ReturnType<typeof setTimeout>
-      const submitForm = async () => {
-        setError(undefined)
+	const [isLoading, setIsLoading] = useState(false);
+	const [hasSubmitted, setHasSubmitted] = useState<boolean>();
+	const [error, setError] = useState<{ message: string; status?: string } | undefined>();
+	const router = useRouter();
 
-        const dataToSend = Object.entries(data).map(([name, value]) => ({
-          field: name,
-          value,
-        }))
+	const onSubmit = useCallback(
+		(data: FieldValues) => {
+			let loadingTimerID: ReturnType<typeof setTimeout>;
+			const submitForm = async () => {
+				setError(undefined);
 
-        // delay loading indicator by 1s
-        loadingTimerID = setTimeout(() => {
-          setIsLoading(true)
-        }, 1000)
+				const dataToSend = Object.entries(data).map(([name, value]) => ({
+					field: name,
+					value,
+				}));
 
-        try {
-          const req = await fetch(`${getClientSideURL()}/api/form-submissions`, {
-            body: JSON.stringify({
-              form: formID,
-              submissionData: dataToSend,
-            }),
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            method: 'POST',
-          })
+				// delay loading indicator by 1s
+				loadingTimerID = setTimeout(() => {
+					setIsLoading(true);
+				}, 1000);
 
-          const res = await req.json()
+				try {
+					const req = await fetch(`${getClientSideURL()}/api/form-submissions`, {
+						body: JSON.stringify({
+							form: formID,
+							submissionData: dataToSend,
+						}),
+						headers: {
+							'Content-Type': 'application/json',
+						},
+						method: 'POST',
+					});
 
-          clearTimeout(loadingTimerID)
+					const res = await req.json();
 
-          if (req.status >= 400) {
-            setIsLoading(false)
+					clearTimeout(loadingTimerID);
 
-            setError({
-              message: res.errors?.[0]?.message || 'Internal Server Error',
-              status: res.status,
-            })
+					if (req.status >= 400) {
+						setIsLoading(false);
 
-            return
-          }
+						setError({
+							message: res.errors?.[0]?.message || 'Internal Server Error',
+							status: res.status,
+						});
 
-          setIsLoading(false)
-          setHasSubmitted(true)
+						return;
+					}
 
-          if (confirmationType === 'redirect' && redirect) {
-            const { url } = redirect
+					setIsLoading(false);
+					setHasSubmitted(true);
 
-            const redirectUrl = url
+					if (confirmationType === 'redirect' && redirect) {
+						const { url } = redirect;
 
-            if (redirectUrl) router.push(redirectUrl)
-          }
-        } catch (err) {
-          console.warn(err)
-          setIsLoading(false)
-          setError({
-            message: 'Something went wrong.',
-          })
-        }
-      }
+						const redirectUrl = url;
 
-      void submitForm()
-    },
-    [router, formID, redirect, confirmationType],
-  )
+						if (redirectUrl) router.push(redirectUrl);
+					}
+				} catch (err) {
+					console.warn(err);
+					setIsLoading(false);
+					setError({
+						message: 'Something went wrong.',
+					});
+				}
+			};
 
-  return (
-    <div className="container lg:max-w-[48rem]">
-      {enableIntro && introContent && !hasSubmitted && (
-        <RichText className="mb-8 lg:mb-12" data={introContent} enableGutter={false} />
-      )}
-      <div className="p-4 lg:p-6 border border-border rounded-[0.8rem]">
-        <FormProvider {...formMethods}>
-          {!isLoading && hasSubmitted && confirmationType === 'message' && (
-            <RichText data={confirmationMessage} />
-          )}
-          {isLoading && !hasSubmitted && <p>Loading, please wait...</p>}
-          {error && <div>{`${error.status || '500'}: ${error.message || ''}`}</div>}
-          {!hasSubmitted && (
-            <form id={formID} onSubmit={handleSubmit(onSubmit)}>
-              <div className="mb-4 last:mb-0">
-                {formFromProps &&
-                  formFromProps.fields &&
-                  formFromProps.fields?.map((field, index) => {
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const Field: React.FC<any> = fields?.[field.blockType as keyof typeof fields]
-                    if (Field) {
-                      return (
-                        <div className="mb-6 last:mb-0" key={index}>
-                          <Field
-                            form={formFromProps}
-                            {...field}
-                            {...formMethods}
-                            control={control}
-                            errors={errors}
-                            register={register}
-                          />
-                        </div>
-                      )
-                    }
-                    return null
-                  })}
-              </div>
+			void submitForm();
+		},
+		[router, formID, redirect, confirmationType]
+	);
 
-              <Button form={formID} type="submit" variant="default">
-                {submitButtonLabel}
-              </Button>
-            </form>
-          )}
-        </FormProvider>
-      </div>
-    </div>
-  )
-}
+	return (
+		<div className='container lg:max-w-[48rem]'>
+			{enableIntro && introContent && !hasSubmitted && (
+				<RichText className='mb-8 lg:mb-12' data={introContent} enableGutter={false} />
+			)}
+			<div className='rounded-[0.8rem] border border-border p-4 lg:p-6'>
+				<FormProvider {...formMethods}>
+					{!isLoading && hasSubmitted && confirmationType === 'message' && (
+						<RichText data={confirmationMessage} />
+					)}
+					{isLoading && !hasSubmitted && <p>Loading, please wait...</p>}
+					{error && <div>{`${error.status || '500'}: ${error.message || ''}`}</div>}
+					{!hasSubmitted && (
+						<form id={formID} onSubmit={handleSubmit(onSubmit)}>
+							<div className='mb-4 last:mb-0'>
+								{formFromProps &&
+									formFromProps.fields &&
+									formFromProps.fields?.map((field, index) => {
+										const Field = fields?.[field.blockType as keyof typeof fields];
+										if (Field) {
+											const needsControl = ['select', 'state', 'country'].includes(field.blockType);
+											const needsRegister = [
+												'text',
+												'email',
+												'number',
+												'textarea',
+												'checkbox',
+											].includes(field.blockType);
+											const needsErrors = needsControl || needsRegister;
+
+											const FieldComponent = Field as React.ComponentType<any>;
+
+											return (
+												<div className='mb-6 last:mb-0' key={index}>
+													<FieldComponent
+														{...field}
+														{...(needsControl && { control })}
+														{...(needsErrors && { errors })}
+														{...(needsRegister && { register })}
+													/>
+												</div>
+											);
+										}
+										return null;
+									})}
+							</div>
+
+							<Button form={formID} type='submit' variant='default'>
+								{submitButtonLabel}
+							</Button>
+						</form>
+					)}
+				</FormProvider>
+			</div>
+		</div>
+	);
+};
